@@ -8,18 +8,58 @@ import type { NextConfig } from "next";
  * injected from anywhere we have not named. Revisit if a nonce becomes free.
  *
  * googletagmanager and google-analytics are the GA4 tag.
+ *
+ * The adsense hosts are what adsbygoogle.js pulls in: its follow-up scripts,
+ * the ad iframes (cross-origin, so what loads inside them is not bound by
+ * this policy), impression pixels and beacons, and Google's ad traffic
+ * quality checks. The loader is rendered by components/layout/adsense.tsx.
  */
+const adsense = {
+  script: [
+    "https://pagead2.googlesyndication.com",
+    "https://tpc.googlesyndication.com",
+    "https://partner.googleadservices.com",
+    "https://adservice.google.com",
+    "https://adservice.google.co.in",
+    "https://fundingchoicesmessages.google.com",
+    "https://*.adtrafficquality.google",
+  ],
+  frame: [
+    "https://googleads.g.doubleclick.net",
+    "https://*.googlesyndication.com",
+    "https://www.google.com",
+    "https://fundingchoicesmessages.google.com",
+    "https://*.adtrafficquality.google",
+  ],
+  img: [
+    "https://*.googlesyndication.com",
+    "https://*.g.doubleclick.net",
+    "https://www.google.com",
+    "https://www.google.co.in",
+    "https://*.gstatic.com",
+    "https://*.adtrafficquality.google",
+  ],
+  connect: [
+    "https://*.googlesyndication.com",
+    "https://*.g.doubleclick.net",
+    "https://www.google.com",
+    "https://fundingchoicesmessages.google.com",
+    "https://*.adtrafficquality.google",
+  ],
+};
+
 const contentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'self'",
   "object-src 'none'",
   "frame-ancestors 'none'",
   "form-action 'self'",
-  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com",
+  `script-src 'self' 'unsafe-inline' https://www.googletagmanager.com ${adsense.script.join(" ")}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://www.googletagmanager.com https://www.google-analytics.com",
+  `img-src 'self' data: blob: https://www.googletagmanager.com https://www.google-analytics.com ${adsense.img.join(" ")}`,
   "font-src 'self' data:",
-  "connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://www.googletagmanager.com",
+  `connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://www.googletagmanager.com ${adsense.connect.join(" ")}`,
+  `frame-src 'self' ${adsense.frame.join(" ")}`,
   "manifest-src 'self'",
   "upgrade-insecure-requests",
 ].join("; ");

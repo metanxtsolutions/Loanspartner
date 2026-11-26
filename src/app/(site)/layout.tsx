@@ -3,6 +3,7 @@ import { Footer } from "@/components/layout/footer";
 import { MobileCta } from "@/components/layout/mobile-cta";
 import { RevealObserver } from "@/components/layout/reveal";
 import { Analytics } from "@/components/layout/analytics";
+import { AdSense } from "@/components/layout/adsense";
 import { JsonLd } from "@/components/shared/json-ld";
 import { organizationSchema, webSiteSchema } from "@/lib/schema";
 import { siteConfig } from "@/data/site-config";
@@ -18,6 +19,7 @@ import { navData } from "@/data/lite";
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-full flex-col pb-[4.5rem] lg:pb-0">
+      <AdSense />
       <JsonLd data={[organizationSchema({ cities: cityNames }), webSiteSchema()]} />
       <a
         href="#main"
