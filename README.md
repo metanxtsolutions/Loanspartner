@@ -100,6 +100,29 @@ Messages are queued once the lead row is saved and sent after the visitor's resp
 
 The forms tell people they will get WhatsApp updates (the opt-in Meta requires), and every customer template carries "Reply STOP" in its footer.
 
+## Partner registration fee (built, switched off)
+
+New channel partners can be asked to pay a one-time **₹1,000** registration fee through Razorpay before their dashboard opens. It ships **off**: until `PARTNER_REGISTRATION_FEE_ENABLED=true` is set, partners register and use the portal exactly as before.
+
+How it works when on:
+
+- `/partners/register` shows the fee up front; after sign-up the partner lands on `/partners/activate` with their account pending.
+- Every partner page, route handler and server action checks the fee (`requirePartner()` / `assertPartner()` in `src/server/dashboard/access.ts`), so a pending partner is always sent back to `/partners/activate`.
+- Paying opens Razorpay Standard Checkout (UPI, card, net banking). The account activates only once Razorpay reports the payment **captured**, verified server side (signature, then a fetch of the payment with amount and currency matched). The browser callback and the webhook `/api/payments/razorpay/webhook` both reach that check, so a partner who closes the tab after paying is still activated.
+- A failed payment leaves the account pending and shows Razorpay's reason with a retry button. Retries reuse the same order for 12 hours.
+- `/console/partners` shows each partner's fee status; a Super Admin can **waive** it (offline payment, comped partner), which is audit-logged with the reason. Paid partners see their Razorpay reference under Settings.
+- Partners who joined before the switch was turned on are never charged (`NOT_REQUIRED`). Turning the switch off again is a kill switch: nobody is held at the payment page.
+- Logic: `src/server/payments/registration-fee.ts` (state machine) and `src/server/payments/razorpay.ts` (REST client over fetch, no SDK). Records: `Payment` model, one row per Razorpay order.
+
+Before switching it on:
+
+1. **Reword the public "no joining fee" promises**, which would otherwise contradict the fee: `src/app/(site)/page.tsx` ("Free to join"), `src/app/(site)/partner/page.tsx` ("No joining fee, no deposit, no targets"), `src/components/shared/audience-paths.tsx` ("Free to join"), `src/data/partner.ts` ("Zero investment ... No joining fee"), and the guide FAQ in `src/data/guides-batch-1.ts` that tells readers to treat anyone charging a DSA registration fee "with suspicion".
+2. Activate a Razorpay account (business KYC; it requires the site to show terms, privacy, refund/cancellation and contact pages) and confirm Payments Capture is on Automatic (the default).
+3. Push the schema to the production database: `set -a && source .env.local && set +a && pnpm db:push` (Prisma does not read `.env.local` on its own). It is additive: three enums, the `Payment` table, and two `PartnerProfile` columns whose default `NOT_REQUIRED` leaves every existing partner untouched.
+4. Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` on Vercel. Add the webhook in Razorpay (Account & Settings, Webhooks) for `payment.captured`, `payment.failed` and `order.paid`.
+5. Test end to end with **test-mode** keys (`rzp_test_...`) on a preview deployment: a success, a failure, and closing the tab right after paying. Previews share the production database, so use throwaway partner accounts; their records are tagged `razorpay_test` in `Payment.provider`.
+6. Switch to live keys, set `PARTNER_REGISTRATION_FEE_ENABLED=true`, and redeploy (the register page notice is rendered at build time).
+
 ## Adding content
 
 - **New city:** append a `City` object to a `cities-batch-*.ts` file (all fields required, including a unique `productNotes` paragraph for each core product). Pages at `/cities/[slug]` and `/loans/[product]/[slug]` build automatically.

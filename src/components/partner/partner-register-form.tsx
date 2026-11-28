@@ -7,17 +7,17 @@ import { registerPartnerAction, type AuthActionState } from "@/actions/auth/part
 
 const initial: AuthActionState = { ok: true };
 
-export function PartnerRegisterForm() {
+export function PartnerRegisterForm({ registrationFeeLabel }: { registrationFeeLabel?: string }) {
   const [state, action, pending] = useActionState(registerPartnerAction, initial);
   const router = useRouter();
 
   useEffect(() => {
     if (state.signedIn) {
-      // Newly-registered partners always start at NOT_SUBMITTED KYC.
-      router.push("/partners/onboarding");
+      // Registration fee first when it applies, otherwise straight to KYC (new partners start at NOT_SUBMITTED).
+      router.push(state.redirectTo ?? "/partners/onboarding");
       router.refresh();
     }
-  }, [state.signedIn, router]);
+  }, [state.signedIn, state.redirectTo, router]);
 
   return (
     <form action={action} className="flex flex-col gap-4">
@@ -74,6 +74,12 @@ export function PartnerRegisterForm() {
           .
         </span>
       </label>
+      {registrationFeeLabel ? (
+        <p className="border-brass-300 bg-brass-50 text-ink-900 border px-4 py-3 text-sm">
+          A one-time registration fee of <strong>{registrationFeeLabel}</strong> is payable online right after you create your account. Your partner
+          dashboard opens once it is paid.
+        </p>
+      ) : null}
       {!state.ok && state.message ? <p className="error">{state.message}</p> : null}
       <button
         type="submit"

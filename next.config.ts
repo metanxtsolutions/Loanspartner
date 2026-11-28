@@ -48,18 +48,36 @@ const adsense = {
   ],
 };
 
+/**
+ * Razorpay Standard Checkout for the partner registration fee
+ * (/partners/activate): checkout.js, the payment iframe it opens, and its
+ * API and telemetry calls. Site-wide rather than scoped to that one path on
+ * purpose: Next.js navigates client-side, so a document keeps the CSP of the
+ * first page it loaded, and a partner who arrives at /partners/activate from
+ * the register or login form (or from any marketing page) is still under
+ * that first page's policy. A path-scoped header was tried and blocked
+ * checkout.js in exactly that case. The script itself is only ever loaded by
+ * components/partner/registration-fee-checkout.tsx.
+ */
+const razorpay = {
+  script: ["https://checkout.razorpay.com"],
+  frame: ["https://api.razorpay.com", "https://checkout.razorpay.com"],
+  img: ["https://*.razorpay.com"],
+  connect: ["https://*.razorpay.com"],
+};
+
 const contentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'self'",
   "object-src 'none'",
   "frame-ancestors 'none'",
   "form-action 'self'",
-  `script-src 'self' 'unsafe-inline' https://www.googletagmanager.com ${adsense.script.join(" ")}`,
+  `script-src 'self' 'unsafe-inline' https://www.googletagmanager.com ${adsense.script.join(" ")} ${razorpay.script.join(" ")}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: https://www.googletagmanager.com https://www.google-analytics.com ${adsense.img.join(" ")}`,
+  `img-src 'self' data: blob: https://www.googletagmanager.com https://www.google-analytics.com ${adsense.img.join(" ")} ${razorpay.img.join(" ")}`,
   "font-src 'self' data:",
-  `connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://www.googletagmanager.com ${adsense.connect.join(" ")}`,
-  `frame-src 'self' ${adsense.frame.join(" ")}`,
+  `connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://www.googletagmanager.com ${adsense.connect.join(" ")} ${razorpay.connect.join(" ")}`,
+  `frame-src 'self' ${adsense.frame.join(" ")} ${razorpay.frame.join(" ")}`,
   "manifest-src 'self'",
   "upgrade-insecure-requests",
 ].join("; ");

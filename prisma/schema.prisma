@@ -302,6 +302,27 @@ enum NotificationType {
   BROADCAST
 }
 
+// One-time partner registration fee (src/server/payments/registration-fee.ts).
+// NOT_REQUIRED is the column default on purpose: partners who joined before
+// the fee existed, or while PARTNER_REGISTRATION_FEE_ENABLED was off, are
+// never asked to pay. Registration sets PENDING explicitly when it is on.
+enum RegistrationFeeStatus {
+  NOT_REQUIRED
+  PENDING
+  PAID
+  WAIVED
+}
+
+enum PaymentPurpose {
+  PARTNER_REGISTRATION
+}
+
+enum PaymentStatus {
+  CREATED // gateway order made, nothing paid yet
+  FAILED // the latest attempt on this order failed; the order can still be paid
+  PAID
+}
+
 model User {
   id              String        @id @default(cuid())
   email           String        @unique
@@ -338,6 +359,8 @@ model User {
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens     PasswordResetToken[]
 
+  payments Payment[]
+
   @@index([role])
   @@index([status])
 }
@@ -359,10 +382,13 @@ model PartnerProfile {
   commissionRateOverride Float?
   approvedByAdminId      String?
   approvedAt             DateTime?
+  registrationFeeStatus  RegistrationFeeStatus @default(NOT_REQUIRED)
+  registrationFeePaidAt  DateTime?
   createdAt              DateTime         @default(now())
   updatedAt              DateTime         @updatedAt
 
   @@index([kycStatus])
+  @@index([registrationFeeStatus])
 }
 
 model CustomerProfile {
@@ -497,6 +523,31 @@ model Payout {
   entries CommissionEntry[]
 
   @@index([partnerId])
+  @@index([status])
+}
+
+// Money coming IN through the payment gateway (Payout above is money going
+// out, recorded by hand). One row per gateway order: a failed attempt and a
+// later successful retry on the same order share the row. Restrict on delete
+// because a paid record must outlive any account cleanup.
+model Payment {
+  id                String         @id @default(cuid())
+  userId            String
+  user              User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  purpose           PaymentPurpose
+  provider          String // "razorpay" (live keys) or "razorpay_test" (rzp_test_ keys)
+  amountPaise       Int
+  currency          String         @default("INR")
+  status            PaymentStatus  @default(CREATED)
+  providerOrderId   String         @unique
+  providerPaymentId String?        @unique
+  method            String?
+  failureReason     String?
+  paidAt            DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  @@index([userId, purpose])
   @@index([status])
 }
 

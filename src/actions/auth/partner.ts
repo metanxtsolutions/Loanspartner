@@ -10,8 +10,9 @@ import {
   InvalidCredentialsError,
   AccountSuspendedError,
 } from "@/server/dashboard/auth";
+import { isRegistrationFeeEnabled } from "@/server/payments/registration-fee";
 
-export type AuthActionState = { ok: boolean; message?: string; signedIn?: boolean };
+export type AuthActionState = { ok: boolean; message?: string; signedIn?: boolean; redirectTo?: string };
 
 const GENERIC_FORM_ERROR = "Please check the form and try again.";
 
@@ -41,7 +42,8 @@ export async function registerPartnerAction(_prev: AuthActionState, formData: Fo
     throw error;
   }
 
-  return { ok: true, signedIn: true };
+  // New partners pay the registration fee first when it is switched on, then do KYC.
+  return { ok: true, signedIn: true, redirectTo: isRegistrationFeeEnabled() ? "/partners/activate" : "/partners/onboarding" };
 }
 
 export async function loginPartnerAction(_prev: AuthActionState, formData: FormData): Promise<AuthActionState> {

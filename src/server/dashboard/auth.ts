@@ -7,6 +7,7 @@ import { createSession, destroySession } from "@/server/auth/session";
 import { generateReferralCode } from "@/server/dashboard/partners";
 import { sendPlatformEmail } from "@/server/dashboard/email";
 import { logAudit } from "@/server/dashboard/audit";
+import { isRegistrationFeeEnabled } from "@/server/payments/registration-fee";
 
 export class EmailInUseError extends Error {
   constructor() {
@@ -77,7 +78,14 @@ export async function registerPartner(params: { name: string; email: string; pho
       name: params.name,
       role: "PARTNER",
       passwordHash: hashPassword(params.password),
-      partnerProfile: { create: { city: params.city, firmName: params.firmName || null, referralCode: generateReferralCode(params.name) } },
+      partnerProfile: {
+        create: {
+          city: params.city,
+          firmName: params.firmName || null,
+          referralCode: generateReferralCode(params.name),
+          registrationFeeStatus: isRegistrationFeeEnabled() ? "PENDING" : "NOT_REQUIRED",
+        },
+      },
     },
   });
   await sendVerificationEmail(user.id, user.email, user.name);
