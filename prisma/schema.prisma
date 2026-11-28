@@ -612,10 +612,85 @@ model WebsiteLead {
   convertedApplicationId String?
   createdAt              DateTime          @default(now())
   updatedAt              DateTime          @updatedAt
+  whatsappMessages       WhatsAppMessage[]
 
   @@index([kind])
   @@index([status])
   @@index([createdAt])
   @@index([phone])
   @@index([email])
+}
+
+// ---------------------------------------------------------------------------
+// WhatsApp alerts (src/server/whatsapp). Website leads queue a confirmation to
+// the person who enquired and an alert to the team; rows are sent after the
+// visitor's response, retried on failure and updated by delivery webhooks.
+// ---------------------------------------------------------------------------
+
+enum WhatsAppMessageStatus {
+  PENDING
+  SENDING
+  RETRY
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  SKIPPED
+}
+
+enum WhatsAppAudience {
+  CUSTOMER
+  TEAM
+}
+
+/// Outbox and delivery record: one row per WhatsApp message a website lead triggers.
+model WhatsAppMessage {
+  id                String                @id @default(uuid()) // sent as biz_opaque_callback_data, so webhooks find the row
+  leadId            String // WebsiteLead.leadId, the pipeline's uuid
+  lead              WebsiteLead           @relation(fields: [leadId], references: [leadId], onDelete: Cascade)
+  audience          WhatsAppAudience
+  recipient         String // 91XXXXXXXXXX
+  template          String
+  params            Json                  @default("{}")
+  buttonParam       String? // dynamic part of a URL button, e.g. the lead's console id
+  status            WhatsAppMessageStatus @default(PENDING)
+  skipReason        String?
+  providerMessageId String?
+  attempts          Int                   @default(0)
+  nextAttemptAt     DateTime              @default(now())
+  lastErrorCode     String?
+  lastError         String?
+  sentAt            DateTime?
+  deliveredAt       DateTime?
+  readAt            DateTime?
+  failedAt          DateTime?
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+
+  @@unique([leadId, audience, recipient, template])
+  @@index([providerMessageId])
+  @@index([status, nextAttemptAt])
+  @@index([recipient, createdAt])
+}
+
+/// Raw WhatsApp webhook events and automatic replies, kept 90 days for auditing.
+model WhatsAppEvent {
+  id         Int      @id @default(autoincrement())
+  kind       String // status | inbound | auto_reply
+  messageId  String?
+  phone      String? // 10 digits
+  status     String?
+  payload    Json?
+  receivedAt DateTime @default(now())
+
+  @@index([phone, receivedAt])
+  @@index([kind, messageId])
+  @@index([receivedAt])
+}
+
+/// Mobiles that replied STOP. Checked before every message to a customer.
+model WhatsAppOptOut {
+  phone     String   @id // 10 digits
+  source    String
+  createdAt DateTime @default(now())
 }

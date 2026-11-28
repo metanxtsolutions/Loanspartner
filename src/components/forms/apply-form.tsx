@@ -258,6 +258,7 @@ function StepOne({
         Continue <ArrowRight className="size-4" aria-hidden />
       </SubmitButton>
       <p className="text-mute text-center text-xs">No fee. No spam. Your credit score is not checked at this stage.</p>
+      <p className="text-mute text-center text-[11px]">By continuing, you agree to a call and WhatsApp updates from LoansPartner about your enquiry.</p>
     </form>
   );
 }

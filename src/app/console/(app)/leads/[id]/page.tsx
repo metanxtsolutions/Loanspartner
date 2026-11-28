@@ -9,6 +9,7 @@ import { LeadStatusForm } from "@/components/console/lead-status-form";
 import { LeadNoteForm } from "@/components/console/lead-note-form";
 import { LeadConvertCustomerForm } from "@/components/console/lead-convert-customer-form";
 import { LeadConvertPartnerForm } from "@/components/console/lead-convert-partner-form";
+import { WhatsAppLeadPanel } from "@/components/console/whatsapp-lead-panel";
 import { WEBSITE_LEAD_KIND_META, WEBSITE_LEAD_STATUS_META } from "@/lib/dashboard/statuses";
 import { productOption, productOptions } from "@/data/lite";
 import { formatINR, readableDate } from "@/lib/utils";
@@ -194,6 +195,7 @@ export default async function ConsoleLeadDetailPage({ params }: { params: Promis
           <section className="border-line border p-5">
             <LeadNoteForm leadId={lead.id} initialNote={lead.internalNote} />
           </section>
+          <WhatsAppLeadPanel leadId={lead.leadId} phone={lead.phone} createdAt={lead.createdAt} />
         </aside>
       </div>
     </div>
