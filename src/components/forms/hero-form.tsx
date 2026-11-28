@@ -76,6 +76,7 @@ export function HeroForm({
       <p className="text-mute flex items-center justify-center gap-1.5 text-center text-[11px]">
         <Lock className="size-3" aria-hidden /> No fee, no spam, no impact on your credit score.
       </p>
+      <p className="text-mute text-center text-[11px]">By continuing, you agree to a call and WhatsApp updates from LoansPartner about your enquiry.</p>
     </form>
   );
 }

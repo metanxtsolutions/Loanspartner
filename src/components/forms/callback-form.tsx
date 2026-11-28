@@ -63,7 +63,9 @@ export function CallbackForm({
       <SubmitButton pending={pending}>
         <PhoneCall className="size-4" aria-hidden /> Request a callback
       </SubmitButton>
-      <p className="text-mute text-center text-[11px]">We call between 9:30 am and 6 pm, Monday to Saturday.</p>
+      <p className="text-mute text-center text-[11px]">
+        We call between 9:30 am and 6 pm, Monday to Saturday. By submitting, you agree to a call and WhatsApp updates from LoansPartner.
+      </p>
     </form>
   );
 }

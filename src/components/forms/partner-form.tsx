@@ -156,7 +156,7 @@ export function PartnerForm({
       <label className="text-mute flex items-start gap-3 text-xs">
         <input type="checkbox" name="consent" className="accent-brass-500 mt-0.5 size-4" required />
         <span>
-          I confirm the details are accurate and agree to be contacted about the partner programme. I understand
+          I confirm the details are accurate and agree to be contacted by call, WhatsApp and email about the partner programme. I understand
           partners never collect money from borrowers and must follow the LoansPartner code of conduct.
         </span>
       </label>

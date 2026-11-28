@@ -2,8 +2,10 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { appendFile, mkdir } from "node:fs/promises";
 import path from "node:path";
+import { after } from "next/server";
 import { prisma } from "@/server/db";
 import { upsertWebsiteLeadFromEvent } from "@/lib/leads/website-lead";
+import { dispatchDue, dispatchLead, queueLeadMessages } from "@/server/whatsapp/outbox";
 
 /**
  * Event-sourced lead store with pluggable sinks. Every submission appends an
@@ -44,6 +46,7 @@ export async function recordEvent(input: Omit<LeadEvent, "id" | "at">): Promise<
     .map((r) => (r.reason instanceof Error ? r.reason.message : String(r.reason)));
 
   if (failures.length) console.error(`[leads] sink failures for ${event.id}`, failures);
+  if (results[0].status === "fulfilled" && results[0].value) await queueWhatsApp(event);
   if (delivered === 0) {
     // Deliberately the full payload: this line is the recovery path.
     console.error("[leads] UNDELIVERED", JSON.stringify(event));
@@ -64,6 +67,28 @@ async function persistDatabase(event: LeadEvent): Promise<boolean> {
   if (!process.env.DATABASE_URL) return false;
   await upsertWebsiteLeadFromEvent(prisma, event);
   return true;
+}
+
+/**
+ * WhatsApp confirmation and team alerts (src/server/whatsapp), once the lead
+ * row exists. Queued before the response so a message is never lost, sent
+ * after it so the visitor never waits on WhatsApp. Off until switched on in
+ * Console > Settings, and it can never fail the lead: errors are only logged.
+ */
+async function queueWhatsApp(event: LeadEvent) {
+  try {
+    if (!(await queueLeadMessages(event))) return;
+    after(async () => {
+      try {
+        await dispatchLead(event.leadId);
+        await dispatchDue(5); // a good moment to retry anything still waiting
+      } catch (err) {
+        console.error(`[whatsapp] dispatch failed for ${event.leadId}`, err);
+      }
+    });
+  } catch (err) {
+    console.error(`[whatsapp] could not queue messages for ${event.leadId}`, err);
+  }
 }
 
 /** Local JSONL file in development or when LEADS_FILE is set. Read-only filesystems are skipped. */

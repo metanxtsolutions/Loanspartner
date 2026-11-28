@@ -4,6 +4,10 @@ import { z } from "zod";
 import { requireAdmin, assertAdmin } from "@/server/dashboard/access";
 import { prisma } from "@/server/db";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { WhatsAppSettingsForm } from "@/components/console/whatsapp-settings-form";
+import { WhatsAppTools } from "@/components/console/whatsapp-tools";
+import { getWhatsAppSettings } from "@/server/whatsapp/settings";
+import { whatsappApiHost } from "@/server/whatsapp/api";
 
 export const metadata: Metadata = { title: "Settings", robots: { index: false, follow: false } };
 
@@ -32,6 +36,7 @@ async function saveSettingsNoteAction(formData: FormData) {
 export default async function ConsoleSettingsPage() {
   await requireAdmin("settings.manage");
   const setting = await prisma.platformSetting.findUnique({ where: { key: SETTING_KEY } });
+  const whatsapp = await getWhatsAppSettings();
   const currentNote = setting?.value && typeof setting.value === "object" && "note" in setting.value ? String((setting.value as { note: unknown }).note ?? "") : "";
 
   return (
@@ -50,6 +55,20 @@ export default async function ConsoleSettingsPage() {
             Save
           </button>
         </form>
+      </section>
+
+      <section className="border-line mt-6 max-w-3xl border p-5">
+        <h2 className="text-ink-950 mb-1 text-sm font-bold tracking-wide uppercase">WhatsApp alerts</h2>
+        <p className="text-mute mb-4 text-sm">
+          Website leads get a WhatsApp confirmation and the team gets an alert, through the WhatsApp Business API ({whatsappApiHost()}). Messages go out after
+          the visitor&apos;s form is saved, so a WhatsApp problem never loses a lead. Delivery shows on each lead.
+        </p>
+        <WhatsAppSettingsForm settings={whatsapp} />
+      </section>
+
+      <section className="border-line mt-6 max-w-3xl border p-5">
+        <h2 className="text-ink-950 mb-4 text-sm font-bold tracking-wide uppercase">WhatsApp connection</h2>
+        <WhatsAppTools />
       </section>
     </div>
   );
