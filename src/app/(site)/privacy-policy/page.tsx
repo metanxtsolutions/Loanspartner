@@ -11,7 +11,7 @@ export const metadata: Metadata = pageMetadata({ title, description, path: "/pri
 export default function Page() {
   const c = siteConfig.contact;
   return (
-    <LegalPage title={title} description={description} path="/privacy-policy" updated="2026-09-01">
+    <LegalPage title={title} description={description} path="/privacy-policy" updated="2026-11-30">
       <p>
         {siteConfig.legalName} (&ldquo;LoansPartner&rdquo;, &ldquo;we&rdquo;) is a loan advisory and distribution
         partner. This policy explains what personal data we collect, why, who we share it with and the rights you have
@@ -32,8 +32,9 @@ export default function Page() {
           details.
         </li>
         <li>
-          <strong>Technical data:</strong> IP address, device and browser information, and pages visited, collected
-          through standard server logs and, where enabled, Google Analytics with IP anonymisation.
+          <strong>Technical data:</strong> IP address, device and browser information, pages visited and cookie
+          identifiers, collected through standard server logs, Google Analytics with IP anonymisation and, on the public
+          pages of the website, Google AdSense.
         </li>
       </ul>
       <h2>Why we use it</h2>
@@ -43,13 +44,15 @@ export default function Page() {
         <li>To onboard, train and pay channel partners.</li>
         <li>To respond to complaints, meet legal obligations and prevent fraud.</li>
         <li>To improve the website. Analytics data is aggregated and not used to identify you.</li>
+        <li>To show advertising on the public pages of the website, as explained under Cookies below.</li>
       </ul>
       <h2>Who we share it with</h2>
       <p>
         We share application data only with the bank, housing finance company or NBFC you choose to apply to, and only
         the documents that lender requires. We do not sell personal data, and we do not share it with other lenders,
         marketers or data brokers. Service providers that host our systems or deliver notifications process data on our
-        instructions under contract.
+        instructions under contract. Advertising partners such as Google collect only the technical data described
+        above, through their own cookies; we never pass them anything you enter in our forms or upload to us.
       </p>
       <h2>Consent and withdrawal</h2>
       <p>
@@ -75,11 +78,26 @@ export default function Page() {
         documents through the partner portal, not messaging apps. We train staff and partners on data handling and
         investigate any suspected breach; where required, we notify you and the Data Protection Board.
       </p>
-      <h2>Cookies and analytics</h2>
+      <h2>Cookies, analytics and advertising</h2>
       <p>
-        The website uses only functional cookies needed for forms and, where enabled, Google Analytics for aggregated
-        usage statistics. We do not use advertising cookies. You can block cookies in your browser without affecting the
-        forms.
+        The website uses functional cookies needed for forms, Google Analytics for aggregated usage statistics, and
+        Google AdSense to show advertising on its public pages. Advertising is not loaded on sign-in pages, account
+        dashboards or the partner portal.
+      </p>
+      <p>
+        Third-party vendors, including Google, use cookies to serve ads based on your prior visits to this website or
+        other websites. Google&rsquo;s use of advertising cookies enables it and its partners to serve ads to you based
+        on your visits to this website and other sites on the internet. Google explains{" "}
+        <a href="https://policies.google.com/technologies/partner-sites">
+          how it uses information from sites that use its services
+        </a>
+        .
+      </p>
+      <p>
+        You can opt out of personalised advertising through{" "}
+        <a href="https://www.google.com/settings/ads">Google Ads Settings</a>, and opt out of personalised advertising by
+        other participating vendors at <a href="https://www.aboutads.info/choices/">aboutads.info</a>. You can also
+        block cookies in your browser without affecting the forms.
       </p>
       <h2>Children</h2>
       <p>

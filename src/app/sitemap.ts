@@ -64,7 +64,7 @@ const staticPages: { path: string; file: string; updated: string; priority: numb
   { path: "/about", file: "src/app/(site)/about/page.tsx", updated: "2026-09-01", priority: 0.6, changeFrequency: "monthly" },
   { path: "/contact", file: "src/app/(site)/contact/page.tsx", updated: "2026-09-01", priority: 0.5, changeFrequency: "yearly" },
   { path: "/grievance-redressal", file: "src/app/(site)/grievance-redressal/page.tsx", updated: "2026-09-01", priority: 0.4, changeFrequency: "yearly" },
-  { path: "/privacy-policy", file: "src/app/(site)/privacy-policy/page.tsx", updated: "2026-09-01", priority: 0.3, changeFrequency: "yearly" },
+  { path: "/privacy-policy", file: "src/app/(site)/privacy-policy/page.tsx", updated: "2026-11-30", priority: 0.3, changeFrequency: "yearly" },
   { path: "/terms", file: "src/app/(site)/terms/page.tsx", updated: "2026-09-01", priority: 0.3, changeFrequency: "yearly" },
   { path: "/disclaimer", file: "src/app/(site)/disclaimer/page.tsx", updated: "2026-09-01", priority: 0.3, changeFrequency: "yearly" },
 ];
