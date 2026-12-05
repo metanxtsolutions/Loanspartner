@@ -10,6 +10,7 @@ import {
   InvalidCredentialsError,
   AccountSuspendedError,
 } from "@/server/dashboard/auth";
+import { loginThrottled, registerThrottled, THROTTLED_MESSAGE } from "@/server/auth/throttle";
 
 export type AuthActionState = { ok: boolean; message?: string; signedIn?: boolean };
 
@@ -26,6 +27,7 @@ export async function registerPartnerAction(_prev: AuthActionState, formData: Fo
     consent: formData.get("consent"),
   });
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? GENERIC_FORM_ERROR };
+  if (await registerThrottled()) return { ok: false, message: THROTTLED_MESSAGE };
 
   try {
     await registerPartner({
@@ -47,6 +49,7 @@ export async function registerPartnerAction(_prev: AuthActionState, formData: Fo
 export async function loginPartnerAction(_prev: AuthActionState, formData: FormData): Promise<AuthActionState> {
   const parsed = loginSchema.safeParse({ email: formData.get("email"), password: formData.get("password") });
   if (!parsed.success) return { ok: false, message: "Enter a valid email and password." };
+  if (await loginThrottled(parsed.data.email)) return { ok: false, message: THROTTLED_MESSAGE };
 
   try {
     await login({ email: parsed.data.email, password: parsed.data.password, expectedRole: "PARTNER" });
