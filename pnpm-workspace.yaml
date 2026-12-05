@@ -5,3 +5,9 @@ allowBuilds:
   "@prisma/client": true
   "@prisma/engines": true
   prisma: true
+# Security overrides for transitive dependencies (audit 2026-11-30). Drop each
+# once its parent package ships a version that already depends on the fix.
+overrides:
+  "@vercel/cli-config>zod": ^4.6.7
+  effect: ^3.22.1
+  "@prisma/config>deepmerge-ts": ^8.0.2

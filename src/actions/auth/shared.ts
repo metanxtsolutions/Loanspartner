@@ -8,6 +8,7 @@ import {
   requestPasswordReset,
   resetPassword,
 } from "@/server/dashboard/auth";
+import { resetRequestThrottled, tokenSubmitThrottled, THROTTLED_MESSAGE } from "@/server/auth/throttle";
 
 /**
  * Shared across all three role trees by design: a verification/reset/claim
@@ -24,6 +25,7 @@ export type TokenActionState = { ok: boolean; message: string; redirectTo?: stri
 /** Called directly from the /verify-email Server Component with the ?token= value, not a <form> action. */
 export async function verifyEmailAction(token: string): Promise<TokenActionState> {
   if (!token) return { ok: false, message: "This verification link is missing its token." };
+  if (await tokenSubmitThrottled()) return { ok: false, message: THROTTLED_MESSAGE };
   const user = await verifyEmailToken(token);
   if (!user) {
     return { ok: false, message: "This verification link is invalid or has expired. Sign in and ask us to resend it." };
@@ -37,6 +39,7 @@ export async function verifyEmailAction(token: string): Promise<TokenActionState
  */
 export async function claimAccountAction(token: string, password: string): Promise<TokenActionState> {
   if (!token) return { ok: false, message: "This invitation link is missing its token." };
+  if (await tokenSubmitThrottled()) return { ok: false, message: THROTTLED_MESSAGE };
   const parsed = passwordSchema.safeParse(password);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Enter a valid password." };
 
@@ -52,7 +55,10 @@ export type RequestResetState = { ok: boolean; message?: string };
 export async function requestPasswordResetAction(_prev: RequestResetState, formData: FormData): Promise<RequestResetState> {
   const parsed = z.string().trim().toLowerCase().email().safeParse(formData.get("email"));
   if (!parsed.success) return { ok: false, message: "Enter a valid email address." };
-  await requestPasswordReset(parsed.data);
+  const limited = await resetRequestThrottled(parsed.data);
+  if (limited.byIp) return { ok: false, message: THROTTLED_MESSAGE };
+  // Over the per-email limit: skip the send but answer exactly as normal, so this can't confirm the account exists.
+  if (!limited.byAccount) await requestPasswordReset(parsed.data);
   // Deliberately the same message whether or not the account exists (see requestPasswordReset).
   return { ok: true, message: "If that email is registered with us, we've sent a link to reset the password." };
 }
@@ -66,6 +72,7 @@ const resetSchema = z
 export async function resetPasswordAction(_prev: ResetPasswordState, formData: FormData): Promise<ResetPasswordState> {
   const token = String(formData.get("token") ?? "");
   if (!token) return { ok: false, message: "This reset link is missing its token." };
+  if (await tokenSubmitThrottled()) return { ok: false, message: THROTTLED_MESSAGE };
 
   const parsed = resetSchema.safeParse({ password: formData.get("password"), confirmPassword: formData.get("confirmPassword") });
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Check the form for errors." };
