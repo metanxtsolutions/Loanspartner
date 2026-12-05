@@ -12,6 +12,7 @@ import { ProductCard } from "@/components/shared/product-card";
 import { CtaBand } from "@/components/shared/cta-band";
 import { glossary, getTerm } from "@/data/glossary";
 import { getProduct } from "@/data/products";
+import { HelplineText } from "@/components/shared/helpline-text";
 
 export const dynamicParams = false;
 
@@ -76,7 +77,9 @@ export default async function TermPage({ params }: PageProps<"/glossary/[term]">
           <div className="prose-lp max-w-3xl" data-reveal>
             <h2>What it means</h2>
             {t.definition.map((p, i) => (
-              <p key={i}>{p}</p>
+              <p key={i}>
+                <HelplineText text={p} />
+              </p>
             ))}
           </div>
           <aside className="space-y-6 lg:sticky lg:top-28 lg:self-start">
