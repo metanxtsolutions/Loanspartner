@@ -5,6 +5,7 @@ import { getSession, type SessionPayload } from "@/server/auth/session";
 import { prisma } from "@/server/db";
 import type { Permission } from "@/lib/dashboard/permissions";
 import { adminRoleHasPermission } from "@/lib/dashboard/permissions";
+import { partnerOwesRegistrationFee } from "@/server/payments/registration-fee";
 
 export class AccessDeniedError extends Error {
   constructor(message = "You do not have access to this.") {
@@ -47,8 +48,20 @@ export async function requireCustomer() {
   return requireRole("CUSTOMER");
 }
 
-/** Redirects to /partners/login if there is no valid PARTNER session. */
+/**
+ * Redirects to /partners/login if there is no valid PARTNER session, and to
+ * /partners/activate if the partner still owes the registration fee. Every
+ * page and route handler in the partner dashboard calls this, so the fee
+ * gate holds on client-side navigation too, not only at the layout.
+ */
 export async function requirePartner() {
+  const user = await requireRole("PARTNER");
+  if (await partnerOwesRegistrationFee(user.id)) redirect("/partners/activate");
+  return user;
+}
+
+/** Signed-in partner whether or not the fee is paid. Only for /partners/activate and its actions. */
+export async function requirePartnerSession() {
   return requireRole("PARTNER");
 }
 
@@ -71,6 +84,13 @@ export async function assertCustomer() {
 }
 
 export async function assertPartner() {
+  const actor = await assertPartnerSession();
+  if (await partnerOwesRegistrationFee(actor.id)) throw new AccessDeniedError("Pay the registration fee to activate your partner account first.");
+  return actor;
+}
+
+/** assertPartner without the registration fee check, for the payment actions themselves. */
+export async function assertPartnerSession() {
   const actor = await getActor();
   if (!actor || actor.role !== "PARTNER") throw new AccessDeniedError();
   return actor;

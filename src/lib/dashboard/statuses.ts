@@ -1,4 +1,13 @@
-import type { ApplicationStatus, CommissionStatus, DocumentStatus, PartnerKycStatus, PayoutStatus, WebsiteLeadKind, WebsiteLeadStatus } from "@prisma/client";
+import type {
+  ApplicationStatus,
+  CommissionStatus,
+  DocumentStatus,
+  PartnerKycStatus,
+  PayoutStatus,
+  RegistrationFeeStatus,
+  WebsiteLeadKind,
+  WebsiteLeadStatus,
+} from "@prisma/client";
 
 export type StatusTone = "neutral" | "info" | "warning" | "success" | "danger";
 
@@ -64,6 +73,13 @@ export const PARTNER_KYC_STATUS_META: StatusMeta<PartnerKycStatus> = {
   PENDING_REVIEW: { label: "Pending review", tone: "warning" },
   APPROVED: { label: "Approved", tone: "success" },
   REJECTED: { label: "Rejected", tone: "danger" },
+};
+
+export const REGISTRATION_FEE_STATUS_META: StatusMeta<RegistrationFeeStatus> = {
+  NOT_REQUIRED: { label: "Not required", tone: "neutral" },
+  PENDING: { label: "Payment pending", tone: "warning" },
+  PAID: { label: "Paid", tone: "success" },
+  WAIVED: { label: "Waived", tone: "info" },
 };
 
 export const COMMISSION_STATUS_META: StatusMeta<CommissionStatus> = {

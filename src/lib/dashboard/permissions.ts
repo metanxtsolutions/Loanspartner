@@ -9,6 +9,8 @@ import type { AdminRole } from "@prisma/client";
 export const PERMISSIONS = [
   "users.manage",
   "partners.review_kyc",
+  // Waiving the partner registration fee gives away money, so only SUPER_ADMIN has it (via PERMISSIONS).
+  "partners.waive_fee",
   "applications.manage",
   "applications.change_status",
   "leads.manage",
