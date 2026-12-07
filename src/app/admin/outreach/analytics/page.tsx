@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { prisma } from "@/server/outreach/db";
+import { requireAdminPage } from "@/server/outreach/auth";
 
 export const metadata: Metadata = { title: "Analytics", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -10,6 +11,7 @@ function pct(n: number, d: number) {
 }
 
 export default async function AnalyticsPage() {
+  await requireAdminPage();
   const [sent, delivered, opened, bounced, failed, inboundReplies, positiveReplies, lenderStatusCounts, byType] =
     await Promise.all([
       prisma.outreachMessage.count({

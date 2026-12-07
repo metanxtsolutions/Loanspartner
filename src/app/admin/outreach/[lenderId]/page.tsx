@@ -11,11 +11,13 @@ import {
   AddNoteForm,
 } from "@/components/outreach/lender-actions";
 import { MessageCard } from "@/components/outreach/message-card";
+import { requireAdminPage } from "@/server/outreach/auth";
 
 export const metadata: Metadata = { title: "Lender", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 export default async function LenderDetailPage({ params }: PageProps<"/admin/outreach/[lenderId]">) {
+  await requireAdminPage();
   const { lenderId } = await params;
   const lender = await prisma.lender.findUnique({
     where: { id: lenderId },

@@ -2,11 +2,13 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { prisma } from "@/server/outreach/db";
 import { MessageCard } from "@/components/outreach/message-card";
+import { requireAdminPage } from "@/server/outreach/auth";
 
 export const metadata: Metadata = { title: "Approvals", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 export default async function ApprovalsPage() {
+  await requireAdminPage();
   const pending = await prisma.outreachMessage.findMany({
     where: { direction: "OUTBOUND", status: { in: ["DRAFT", "PENDING_APPROVAL"] } },
     include: { lender: true, contact: true },
