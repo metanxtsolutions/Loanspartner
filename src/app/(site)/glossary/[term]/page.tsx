@@ -12,6 +12,7 @@ import { ProductCard } from "@/components/shared/product-card";
 import { CtaBand } from "@/components/shared/cta-band";
 import { glossary, getTerm } from "@/data/glossary";
 import { getProduct } from "@/data/products";
+import { HelplineText } from "@/components/shared/helpline-text";
 
 export const dynamicParams = false;
 
@@ -72,11 +73,13 @@ export default async function TermPage({ params }: PageProps<"/glossary/[term]">
         lede={t.short}
       />
       <Section tone="cream">
-        <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_18rem]">
           <div className="prose-lp max-w-3xl" data-reveal>
             <h2>What it means</h2>
             {t.definition.map((p, i) => (
-              <p key={i}>{p}</p>
+              <p key={i}>
+                <HelplineText text={p} />
+              </p>
             ))}
           </div>
           <aside className="space-y-6 lg:sticky lg:top-28 lg:self-start">

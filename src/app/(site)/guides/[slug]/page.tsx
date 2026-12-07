@@ -8,6 +8,7 @@ import { articleSchema, faqPageSchema, webPageSchema } from "@/lib/schema";
 import { Breadcrumbs } from "@/components/shared/breadcrumbs";
 import { Section, SectionHeader, Card, Pill } from "@/components/shared/section";
 import { FaqList } from "@/components/shared/faq";
+import { HelplineText } from "@/components/shared/helpline-text";
 import { GuideCard } from "@/components/shared/guide-card";
 import { ProductCard } from "@/components/shared/product-card";
 import { Toc } from "@/components/shared/toc";
@@ -98,31 +99,35 @@ export default async function GuidePage({ params }: PageProps<"/guides/[slug]">)
         </header>
 
         <Section tone="cream">
-          <div className="grid gap-12 lg:grid-cols-[16rem_minmax(0,1fr)_18rem]">
+          <div className="grid grid-cols-1 gap-12 lg:grid-cols-[16rem_minmax(0,1fr)_18rem]">
             <aside className="hidden lg:sticky lg:top-28 lg:block lg:self-start">
               <Toc items={toc} />
             </aside>
             <div className="prose-lp max-w-3xl min-w-0">
               {g.intro.map((p, i) => (
                 <p key={i} className={i === 0 ? "text-ink-900 text-[1.15rem] font-medium" : ""}>
-                  {p}
+                  <HelplineText text={p} />
                 </p>
               ))}
               {g.sections.map((s) => (
                 <section key={s.heading}>
                   <h2 id={slugify(s.heading)}>{s.heading}</h2>
                   {s.body.map((p, i) => (
-                    <p key={i}>{p}</p>
+                    <p key={i}>
+                      <HelplineText text={p} />
+                    </p>
                   ))}
                   {s.bullets && (
                     <ul>
                       {s.bullets.map((b) => (
-                        <li key={b}>{b}</li>
+                        <li key={b}>
+                          <HelplineText text={b} />
+                        </li>
                       ))}
                     </ul>
                   )}
                   {s.table && (
-                    <div className="border-line overflow-x-auto border bg-white">
+                    <div className="border-line relative overflow-x-auto border bg-white">
                       <table>
                         <thead>
                           <tr>
@@ -153,7 +158,9 @@ export default async function GuidePage({ params }: PageProps<"/guides/[slug]">)
                   {g.keyTakeaways.map((k) => (
                     <li key={k} className="text-ink-900 flex gap-3 text-[15px]">
                       <span className="bg-brass-500 mt-2 size-1.5 shrink-0" />
-                      {k}
+                      <span>
+                        <HelplineText text={k} />
+                      </span>
                     </li>
                   ))}
                 </ul>
