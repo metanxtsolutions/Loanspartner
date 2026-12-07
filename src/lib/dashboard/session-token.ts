@@ -12,7 +12,8 @@ import type { UserRole } from "@prisma/client";
 export const SESSION_COOKIE_NAME = "lp_session";
 export const SESSION_DAYS = 30;
 
-export type SessionPayload = { userId: string; role: UserRole; expires: number };
+/** `issuedAt` is absent on cookies issued before revocation existed; those count as issued at 0. */
+export type SessionPayload = { userId: string; role: UserRole; expires: number; issuedAt?: number };
 
 const encoder = new TextEncoder();
 
@@ -42,8 +43,9 @@ function fromBase64Url(value: string) {
 }
 
 export async function createSessionToken(userId: string, role: UserRole) {
-  const expires = Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000;
-  const payload = toBase64Url(encoder.encode(JSON.stringify({ userId, role, expires })));
+  const issuedAt = Date.now();
+  const expires = issuedAt + SESSION_DAYS * 24 * 60 * 60 * 1000;
+  const payload = toBase64Url(encoder.encode(JSON.stringify({ userId, role, expires, issuedAt })));
   const signature = await crypto.subtle.sign("HMAC", await hmacKey(), encoder.encode(payload));
   return { token: `${payload}.${toBase64Url(signature)}`, expires };
 }

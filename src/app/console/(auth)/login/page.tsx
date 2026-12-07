@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getSession } from "@/server/auth/session";
+import { getActor } from "@/server/dashboard/access";
 import { AdminLoginForm } from "@/components/console/login-form";
 
 export const metadata: Metadata = { title: "Console sign in", robots: { index: false, follow: false } };
 
 export default async function ConsoleLoginPage() {
-  const session = await getSession();
-  if (session && session.role === "ADMIN") redirect("/console");
+  // getActor, not getSession: a revoked or suspended cookie must land on the form, not loop back to /console.
+  const actor = await getActor();
+  if (actor?.role === "ADMIN") redirect("/console");
 
   return (
     <div className="bg-ink-950 flex min-h-dvh items-center justify-center px-4 py-16">
