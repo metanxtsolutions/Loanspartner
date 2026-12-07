@@ -8,7 +8,7 @@ import { logActivity } from "@/server/outreach/activity";
 import { discoverLenderContacts } from "@/server/outreach/contactDiscovery";
 import { generateProposal } from "@/server/outreach/ai";
 import { hasExistingProposal } from "@/server/outreach/email";
-import type { LenderStatus } from "@prisma/client";
+import { LenderStatus as LenderStatusEnum, type LenderStatus } from "@prisma/client";
 
 export type ActionResult = { ok: boolean; message?: string };
 
@@ -86,6 +86,8 @@ export async function addNoteAction(lenderId: string, _prev: ActionResult, form:
 
 export async function updateLenderStatusAction(lenderId: string, status: LenderStatus): Promise<ActionResult> {
   const actor = await requireAdmin();
+  // Server action arguments come straight from the client: validate them like form input.
+  if (!z.nativeEnum(LenderStatusEnum).safeParse(status).success) return { ok: false, message: "Unknown status." };
   await prisma.lender.update({ where: { id: lenderId }, data: { status } });
   await logActivity({ lenderId, actor, action: "lender.status_changed", meta: { status } });
   revalidatePath(`/admin/outreach/${lenderId}`);

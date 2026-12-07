@@ -17,6 +17,9 @@ function verifySignature(rawBody: string, headers: Headers): boolean {
   const timestamp = headers.get("svix-timestamp");
   const signatureHeader = headers.get("svix-signature");
   if (!id || !timestamp || !signatureHeader) return false;
+  // Svix's replay window: refuse anything signed more than 5 minutes from now, so a captured request can't be resent later.
+  const sentAt = Number(timestamp);
+  if (!Number.isFinite(sentAt) || Math.abs(Date.now() / 1000 - sentAt) > 5 * 60) return false;
 
   const secretBytes = Buffer.from(secret.replace(/^whsec_/, ""), "base64");
   const signedContent = `${id}.${timestamp}.${rawBody}`;

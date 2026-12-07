@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { getSessionEmail } from "@/server/outreach/auth";
+import { requireAdminPage } from "@/server/outreach/auth";
 import { SignOutButton } from "@/components/outreach/sign-out-button";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -14,8 +13,7 @@ const NAV = [
 ];
 
 export default async function OutreachLayout({ children }: { children: React.ReactNode }) {
-  const email = await getSessionEmail();
-  if (!email) redirect("/admin/login");
+  const email = await requireAdminPage();
 
   return (
     <div className="bg-paper text-ink-950 min-h-full">

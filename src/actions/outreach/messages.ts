@@ -42,6 +42,7 @@ export async function editMessageAction(messageId: string, _prev: ActionResult, 
 
 export async function skipMessageAction(messageId: string, reason: string): Promise<ActionResult> {
   const actor = await requireAdmin();
+  reason = String(reason ?? "").trim().slice(0, 500);
   const message = await prisma.outreachMessage.update({ where: { id: messageId }, data: { status: "SKIPPED", skippedReason: reason || "Skipped by reviewer." } });
   await logActivity({ lenderId: message.lenderId, actor, action: "message.skipped", meta: { messageId, reason } });
   revalidatePath(`/admin/outreach/${message.lenderId}`);

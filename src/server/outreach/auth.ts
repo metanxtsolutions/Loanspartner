@@ -1,5 +1,6 @@
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { prisma } from "@/server/outreach/db";
 
 /**
@@ -80,9 +81,35 @@ export async function getSessionEmail(): Promise<string | null> {
   }
 }
 
-export async function requireAdmin() {
+/**
+ * Returns the signed-in admin's email only if that AdminUser still exists, so
+ * deleting an admin locks them out at once instead of when the 14-day cookie
+ * expires.
+ */
+export async function getLiveAdminEmail(): Promise<string | null> {
   const email = await getSessionEmail();
+  if (!email) return null;
+  const user = await prisma.adminUser.findUnique({ where: { email }, select: { id: true } });
+  return user ? email : null;
+}
+
+/** For server actions: throws when there is no live admin session. */
+export async function requireAdmin() {
+  const email = await getLiveAdminEmail();
   if (!email) throw new Error("UNAUTHENTICATED");
+  return email;
+}
+
+/**
+ * For /admin/outreach pages and layouts: redirects to the login page when
+ * there is no live admin session. Call it in EVERY page, not only the layout:
+ * a layout is not re-rendered on client-side navigation, so a page that
+ * skips this check would hand its data to a stale or expired session. The
+ * dashboard middleware deliberately does not cover /admin.
+ */
+export async function requireAdminPage() {
+  const email = await getLiveAdminEmail();
+  if (!email) redirect("/admin/login");
   return email;
 }
 

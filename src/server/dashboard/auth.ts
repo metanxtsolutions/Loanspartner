@@ -3,7 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import type { UserRole } from "@prisma/client";
 import { prisma } from "@/server/db";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
-import { createSession, destroySession } from "@/server/auth/session";
+import { createSession, destroySession, getSession } from "@/server/auth/session";
 import { generateReferralCode } from "@/server/dashboard/partners";
 import { sendPlatformEmail } from "@/server/dashboard/email";
 import { logAudit } from "@/server/dashboard/audit";
@@ -96,7 +96,18 @@ export async function login(params: { email: string; password: string; expectedR
   return user;
 }
 
+/** Ends every session of this user, not just this browser's cookie: a copied cookie stops working too. */
+async function revokeSessions(userId: string) {
+  await prisma.user.update({ where: { id: userId }, data: { sessionsRevokedAt: new Date() } });
+}
+
+/**
+ * Signs out everywhere. The session cookie is stateless, so the only way to
+ * make a copied cookie stop working is to revoke all of the user's sessions.
+ */
 export async function logout() {
+  const session = await getSession();
+  if (session) await prisma.user.updateMany({ where: { id: session.userId }, data: { sessionsRevokedAt: new Date() } });
   await destroySession();
 }
 
@@ -116,7 +127,7 @@ export async function claimAccount(tokenRaw: string, newPassword: string) {
   if (!record || record.consumedAt || record.expiresAt < new Date()) return null;
   const [, user] = await prisma.$transaction([
     prisma.emailVerificationToken.update({ where: { id: record.id }, data: { consumedAt: new Date() } }),
-    prisma.user.update({ where: { id: record.userId }, data: { passwordHash: hashPassword(newPassword), status: "ACTIVE", emailVerifiedAt: new Date() } }),
+    prisma.user.update({ where: { id: record.userId }, data: { passwordHash: hashPassword(newPassword), status: "ACTIVE", emailVerifiedAt: new Date(), sessionsRevokedAt: new Date() } }),
   ]);
   await createSession(user.id, user.role);
   return user;
@@ -140,7 +151,8 @@ export async function resetPassword(tokenRaw: string, newPassword: string) {
   if (!record || record.consumedAt || record.expiresAt < new Date()) return null;
   const [, user] = await prisma.$transaction([
     prisma.passwordResetToken.update({ where: { id: record.id }, data: { consumedAt: new Date() } }),
-    prisma.user.update({ where: { id: record.userId }, data: { passwordHash: hashPassword(newPassword) } }),
+    // A reset means the old password may be compromised: sign out every existing session.
+    prisma.user.update({ where: { id: record.userId }, data: { passwordHash: hashPassword(newPassword), sessionsRevokedAt: new Date() } }),
   ]);
   return user;
 }
@@ -149,4 +161,7 @@ export async function changePassword(userId: string, currentPassword: string, ne
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
   if (!verifyPassword(currentPassword, user.passwordHash)) throw new InvalidCredentialsError();
   await prisma.user.update({ where: { id: userId }, data: { passwordHash: hashPassword(newPassword) } });
+  // Sign out every other device, then give this browser a fresh session so the user stays signed in here.
+  await revokeSessions(userId);
+  await createSession(userId, user.role);
 }

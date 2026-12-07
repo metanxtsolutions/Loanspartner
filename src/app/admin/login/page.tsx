@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getSessionEmail } from "@/server/outreach/auth";
+import { getLiveAdminEmail } from "@/server/outreach/auth";
 import { LoginForm } from "@/components/outreach/login-form";
 
 export const metadata: Metadata = { title: "Sign in", robots: { index: false, follow: false } };
 
 export default async function AdminLoginPage() {
-  const email = await getSessionEmail();
+  const email = await getLiveAdminEmail();
   if (email) redirect("/admin/outreach");
   return (
     <div className="bg-ink-950 flex min-h-full items-center justify-center px-4 py-16">

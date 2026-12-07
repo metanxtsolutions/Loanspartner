@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import type { LenderStatus } from "@prisma/client";
 import { prisma } from "@/server/outreach/db";
 import { LenderStatusBadge } from "@/components/outreach/status-badge";
+import { requireAdminPage } from "@/server/outreach/auth";
 
 export const metadata: Metadata = { title: "Pipeline", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -23,6 +24,7 @@ const STATUS_FILTERS: { value: LenderStatus | "ALL"; label: string }[] = [
 ];
 
 export default async function OutreachPipelinePage({ searchParams }: PageProps<"/admin/outreach">) {
+  await requireAdminPage();
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
   const statusParam = typeof sp.status === "string" ? sp.status : "ALL";

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getSettings } from "@/server/outreach/settings";
 import { SettingsForm } from "@/components/outreach/settings-form";
+import { requireAdminPage } from "@/server/outreach/auth";
 
 export const metadata: Metadata = { title: "Settings", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -8,6 +9,7 @@ export const dynamic = "force-dynamic";
 const envStatus = (name: string) => (process.env[name] ? "configured" : "not set");
 
 export default async function SettingsPage() {
+  await requireAdminPage();
   const settings = await getSettings();
   const checks = [
     { name: "DATABASE_URL", note: "CRM database" },

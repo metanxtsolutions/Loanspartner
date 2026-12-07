@@ -13,12 +13,23 @@ export class AccessDeniedError extends Error {
   }
 }
 
+/**
+ * True when this session cookie was revoked server-side: issued before the
+ * user's sessionsRevokedAt (set on logout, password reset/change and account
+ * claim). The cookie is a stateless signed token, so this DB check is what
+ * makes a copied cookie stop working.
+ */
+function sessionRevoked(session: SessionPayload, user: { sessionsRevokedAt: Date | null }) {
+  if (!user.sessionsRevokedAt) return false;
+  return (session.issuedAt ?? 0) < user.sessionsRevokedAt.getTime();
+}
+
 /** Full actor record for the current session, or null if signed out. */
 export async function getActor() {
   const session = await getSession();
   if (!session) return null;
   const user = await prisma.user.findUnique({ where: { id: session.userId } });
-  if (!user || user.status === "SUSPENDED") return null;
+  if (!user || user.status === "SUSPENDED" || sessionRevoked(session, user)) return null;
   return user;
 }
 
@@ -38,7 +49,7 @@ async function requireRole(role: UserRole) {
   const session: SessionPayload | null = await getSession();
   if (!session || session.role !== role) redirect(loginPathFor(role));
   const user = await prisma.user.findUnique({ where: { id: session.userId } });
-  if (!user || user.status === "SUSPENDED") redirect(loginPathFor(role));
+  if (!user || user.status === "SUSPENDED" || sessionRevoked(session, user)) redirect(loginPathFor(role));
   return user;
 }
 
