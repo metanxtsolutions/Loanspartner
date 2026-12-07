@@ -10,6 +10,8 @@ Legend: `[ ]` = to fix · `[x]` = passed · severity in **bold**
 
 ## Fix first
 
+> **Status (follow-up):** branch `fix/security-hardening-2` fixes the medium/low items ticked further down: revocable sessions, per-page outreach auth, webhook replay window, timing-safe cron auth, action argument validation, error pages. It needs `prisma db push` (adds `User.sessionsRevokedAt`) before deploy.
+>
 > **Status:** the four items below, and the upload type check, are fixed on branch `fix/security-hardening`
 > (Next.js 16.4.6, `pnpm audit --prod` clean, private document storage streamed through `/api/documents/[id]`,
 > magic-byte file checks, and per-IP + per-account limits on every login, sign-up, reset and token form).
@@ -40,10 +42,10 @@ Legend: `[ ]` = to fix · `[x]` = passed · severity in **bold**
 - [x] Forgot-password returns the same message whether or not the email exists.
 - [x] CSRF: Server Actions get Next.js's built-in Origin check; cookies are `httpOnly`, `secure`, `SameSite=Lax`.
 - [x] Suspended users are rejected on every request (`getActor` / `requireRole` re-read the DB).
-- [ ] **MEDIUM — Sessions cannot be revoked.** `lp_session` is a stateless HMAC cookie valid 30 days (outreach: 14 days).
+- [x] **MEDIUM — Sessions cannot be revoked.** `lp_session` is a stateless HMAC cookie valid 30 days (outreach: 14 days).
   Logout only deletes the cookie; a copied token stays valid. Password reset and password change don't sign out other sessions.
   Fix: add `sessionVersion` (or `passwordChangedAt`) to `User`, put it in the token, compare it in `getActor`; bump it on logout-everywhere, reset and change. Consider 7-day sessions.
-- [ ] **LOW — Outreach admin session doesn't re-check the DB.** `src/server/outreach/auth.ts` trusts the cookie's email for 14 days even if that `AdminUser` is deleted.
+- [x] **LOW — Outreach admin session doesn't re-check the DB.** `src/server/outreach/auth.ts` trusts the cookie's email for 14 days even if that `AdminUser` is deleted.
 - [ ] **LOW — Password policy is 8 characters minimum only.** Consider a breached-password check (k-anonymity HIBP API) for admin accounts at least.
 
 ## Authorization (prompt 2) and admin routes (prompt 10)
@@ -53,7 +55,7 @@ Legend: `[ ]` = to fix · `[x]` = passed · severity in **bold**
 - [x] Horizontal access: application pages, document download, document upload and lead notes re-check `canAccessApplication` / `canAccessDocument` server-side. Client-sent `applicationId` is never trusted.
 - [x] Vertical access: only `SUPER_ADMIN` can change admin roles, enforced inside the action.
 - [x] Live: `/console/settings` → 307 to login; `/api/documents/x` → 401; cron routes → 401.
-- [ ] **MEDIUM — `/admin/outreach/*` pages are guarded only by `layout.tsx`.** The middleware deliberately skips `/admin`, and the pages themselves don't check the session.
+- [x] **MEDIUM — `/admin/outreach/*` pages are guarded only by `layout.tsx`.** The middleware deliberately skips `/admin`, and the pages themselves don't check the session.
   Layouts are not re-rendered on client-side navigation, so the page payloads are the unprotected part (Next.js docs advise checking auth next to the data).
   Server actions there *are* protected (`requireAdmin()`); full page loads redirect correctly.
   Fix: add `/admin/outreach/:path*` to the middleware matcher (verify the `outreach_session` cookie there), or call `getSessionEmail()` at the top of each page.
@@ -63,7 +65,7 @@ Legend: `[ ]` = to fix · `[x]` = passed · severity in **bold**
 - [x] No API keys, connection strings, AWS keys or private keys in source or in **git history** (only a `user:password@host` placeholder in an old `.env.example`).
 - [x] All secrets read from `process.env`; `.env*` and `*.pem` are gitignored.
 - [x] Settings page shows only "configured / not set", never values.
-- [ ] **LOW — `.env.example` is gitignored.** Commit one with variable names and no values so new setups know what's required.
+- [x] **LOW — `.env.example` is gitignored.** *(Already fixed on origin/main; this finding came from the stale local checkout. Its gaps are filled on `fix/security-hardening-2`.)* Commit one with variable names and no values so new setups know what's required.
 
 ## SQL and command injection (prompt 4)
 
@@ -91,14 +93,14 @@ Live response headers on loanspartner.in:
 
 - [x] Production Next.js masks server errors (digest only); API routes return short generic JSON with correct status codes.
 - [x] Action errors shown to users are hand-written messages, not raw exceptions.
-- [ ] **LOW — No `app/error.tsx` or `app/global-error.tsx`.** Users get the default unstyled error screen. Add branded ones (a 404 page already exists).
+- [x] **LOW — No `app/error.tsx` or `app/global-error.tsx`.** Users get the default unstyled error screen. Add branded ones (a 404 page already exists).
 - [ ] **LOW — Lead `UNDELIVERED` log line contains full personal data** by design (recovery path). Keep Vercel log retention/access tight.
 
 ## Input validation (prompt 8)
 
 - [x] Zod schemas on every public form and dashboard action; lead forms add honeypot, time-on-form and per-IP rate limiting.
 - [x] Outbound lead emails HTML-escape every field; JSON-LD escapes `<`.
-- [ ] **LOW — Two outreach actions take unvalidated arguments:** `updateLenderStatusAction(status)` (Prisma rejects bad enums, but validate with `z.nativeEnum`) and `skipMessageAction(reason)` (no length cap).
+- [x] **LOW — Two outreach actions take unvalidated arguments:** `updateLenderStatusAction(status)` (Prisma rejects bad enums, but validate with `z.nativeEnum`) and `skipMessageAction(reason)` (no length cap).
 
 ## File uploads (prompt 9)
 
@@ -120,8 +122,8 @@ Live response headers on loanspartner.in:
 ## Webhooks and integrations (extra)
 
 - [x] Resend webhook: Svix HMAC, timing-safe. WhatsApp webhook: Meta `X-Hub-Signature-256` or shared token, timing-safe. Live POST without auth → 401.
-- [ ] **LOW — Resend webhook has no timestamp tolerance**, so a captured request can be replayed. Reject `svix-timestamp` older than 5 minutes.
-- [ ] **LOW — Cron routes compare the bearer token with `===`.** Use `timingSafeEqual` like the other webhooks.
+- [x] **LOW — Resend webhook has no timestamp tolerance**, so a captured request can be replayed. Reject `svix-timestamp` older than 5 minutes.
+- [x] **LOW — Cron routes compare the bearer token with `===`.** Use `timingSafeEqual` like the other webhooks.
 - [ ] **INFO — Keep outreach `autoSendFollowUps` off.** Inbound lender emails are fed to the AI; anything auto-sent skips human review, so a crafted reply could steer what goes out.
 
 ## Workflow habits
