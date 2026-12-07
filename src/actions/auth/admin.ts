@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { login, logout, InvalidCredentialsError, AccountSuspendedError } from "@/server/dashboard/auth";
 import { loginSchema } from "@/lib/dashboard/schemas";
+import { loginThrottled, THROTTLED_MESSAGE } from "@/server/auth/throttle";
 
 export type AdminLoginState = { ok: boolean; message?: string; signedIn?: boolean };
 
@@ -17,6 +18,7 @@ export type AdminLoginState = { ok: boolean; message?: string; signedIn?: boolea
 export async function loginAdminAction(_prev: AdminLoginState, form: FormData): Promise<AdminLoginState> {
   const parsed = loginSchema.safeParse({ email: form.get("email"), password: form.get("password") });
   if (!parsed.success) return { ok: false, message: "Enter a valid email and password." };
+  if (await loginThrottled(parsed.data.email)) return { ok: false, message: THROTTLED_MESSAGE };
 
   try {
     await login({ email: parsed.data.email, password: parsed.data.password, expectedRole: "ADMIN" });

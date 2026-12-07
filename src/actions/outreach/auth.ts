@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createSession, destroySession, verifyAdminCredentials } from "@/server/outreach/auth";
 import { logActivity } from "@/server/outreach/activity";
+import { loginThrottled, THROTTLED_MESSAGE } from "@/server/auth/throttle";
 
 export type LoginState = { ok: boolean; message?: string; signedIn?: boolean };
 
@@ -24,6 +25,7 @@ const loginSchema = z.object({
 export async function signIn(_prev: LoginState, form: FormData): Promise<LoginState> {
   const parsed = loginSchema.safeParse({ email: form.get("email"), password: form.get("password") });
   if (!parsed.success) return { ok: false, message: "Enter a valid email and password." };
+  if (await loginThrottled(parsed.data.email)) return { ok: false, message: THROTTLED_MESSAGE };
   const user = await verifyAdminCredentials(parsed.data.email, parsed.data.password);
   if (!user) return { ok: false, message: "Incorrect email or password." };
   await createSession(user.email);
